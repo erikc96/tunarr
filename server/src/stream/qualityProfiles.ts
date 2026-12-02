@@ -1,6 +1,6 @@
 // 1080p is the channel's own transcode config, untouched. The smaller
 // profiles get their own HLS transcode at that size (one per channel).
-export const QualityProfileNames = ['480p', '720p', '1080p'] as const;
+export const QualityProfileNames = ['360p', '480p', '720p', '1080p'] as const;
 export type QualityProfileName = (typeof QualityProfileNames)[number];
 export type ReducedProfileName = Exclude<QualityProfileName, '1080p'>;
 
@@ -13,6 +13,12 @@ type ProfileSpec = {
 };
 
 export const QUALITY_PROFILES: Record<ReducedProfileName, ProfileSpec> = {
+  '360p': {
+    resolution: { widthPx: 640, heightPx: 360 },
+    videoKbps: 650,
+    audioKbps: 96,
+    weight: 0.2,
+  },
   '480p': {
     resolution: { widthPx: 854, heightPx: 480 },
     videoKbps: 1200,
@@ -97,7 +103,7 @@ export function resolveProfile(
  * stream-copy wrapper is free.
  */
 export function sessionWeight(sessionType: string): number {
-  const profiled = /^hls~(480p|720p)(_concat)?$/.exec(sessionType);
+  const profiled = /^hls~(360p|480p|720p)(_concat)?$/.exec(sessionType);
   if (profiled) {
     return profiled[2]
       ? 0

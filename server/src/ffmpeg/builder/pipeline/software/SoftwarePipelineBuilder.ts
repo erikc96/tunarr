@@ -169,11 +169,12 @@ export class SoftwarePipelineBuilder extends BasePipelineBuilder {
   protected setPixelFormat(currentState: FrameState): FrameState {
     const steps: FilterOption[] = [];
     if (this.desiredState.pixelFormat) {
-      if (!currentState.pixelFormat?.equals(this.desiredState.pixelFormat)) {
-        const opt = new PixelFormatOutputOption(this.desiredState.pixelFormat);
-        currentState = opt.nextState(currentState);
-        this.pipelineSteps.push(opt);
-      }
+      // Always emit -pix_fmt for software encodes: currentState starts from desiredState (and
+      // source metadata may omit 10-bit pixel formats), so skipping -pix_fmt lets libx264 pass
+      // through High 10 (yuv420p10le) on 10-bit inputs.
+      const opt = new PixelFormatOutputOption(this.desiredState.pixelFormat);
+      currentState = opt.nextState(currentState);
+      this.pipelineSteps.push(opt);
     }
     this.context.filterChain.pixelFormatFilterSteps = steps;
     return currentState;

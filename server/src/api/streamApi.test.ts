@@ -16,15 +16,21 @@ describe('channel MPEG-TS quality query', () => {
     );
   });
 
-  test('accepts fire quality', () => {
+  test('accepts fire and slow quality', () => {
     expect(ChannelTsQuerySchema.safeParse({ quality: 'fire' }).success).toBe(
+      true,
+    );
+    expect(ChannelTsQuerySchema.safeParse({ quality: 'slow' }).success).toBe(
       true,
     );
   });
 
-  test('uses a distinct session type for low quality', () => {
+  test('uses a distinct session type for low, fire, and slow quality', () => {
     expect(concatSessionTypeForQuality('hls', 'high')).toBe('hls_concat');
     expect(concatSessionTypeForQuality('hls', 'low')).toBe('hls_concat_low');
+    expect(concatSessionTypeForQuality('hls', 'slow')).toBe(
+      'hls~360p_concat',
+    );
     expect(concatSessionTypeForQuality('hls', 'fire')).toBe(
       'hls~480p_concat_fire',
     );

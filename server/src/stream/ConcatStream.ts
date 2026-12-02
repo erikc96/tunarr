@@ -26,9 +26,9 @@ export class ConcatStream {
       : this.streamMode.endsWith('_fire')
         ? 'fire'
         : undefined;
-    // 'hls~480p_concat' wraps the 480p transcode and is a plain copy;
+    // 'hls~360p_concat' / 'hls~480p_concat' wrap the reduced transcode as a plain copy;
     // 'hls~480p_concat_fire' re-encodes that for the Fire.
-    const profile = /^hls~(480p|720p)_concat(_fire)?$/.exec(
+    const profile = /^hls~(360p|480p|720p)_concat(_fire)?$/.exec(
       this.streamMode,
     )?.[1];
     const streamMode = this.streamMode

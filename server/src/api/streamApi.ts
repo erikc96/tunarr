@@ -46,7 +46,7 @@ const MAX_CONNECTION_MS = 12 * 60 * 60 * 1000;
 
 export const ChannelTsQuerySchema = z.object({
   streamMode: ChannelStreamModeSchema.optional(),
-  quality: z.enum(['high', 'low', 'fire']).optional(),
+  quality: z.enum(['high', 'low', 'fire', 'slow']).optional(),
   size: z.enum(['pip', 'full']).optional(),
   token: z.uuid().optional(),
   audioOnly: TruthyQueryParam.optional().default(false),
@@ -71,9 +71,13 @@ const probeConnection = (req: FastifyRequest) => ({
 
 export function concatSessionTypeForQuality(
   mode: z.infer<typeof ChannelStreamModeSchema>,
-  quality: 'high' | 'low' | 'fire' | undefined,
+  quality: 'high' | 'low' | 'fire' | 'slow' | undefined,
   profile?: QualityProfileName,
 ): ConcatSessionOptions['sessionType'] {
+  // Slow links use a single 360p 8-bit transcode with a zero-weight stream-copy wrapper (~750 kbps total, weight 0.20).
+  if (mode === 'hls' && quality === 'slow') {
+    return 'hls~360p_concat';
+  }
   // Fire re-encodes (8-bit) on top of the 480p transcode, so no 1080p ffmpeg
   // runs for it; otherwise a reduced profile gets its own transcode instead
   // of re-encoding the full-size one.
@@ -346,7 +350,7 @@ export const streamApi: RouterPluginAsyncCallback = async (fastify) => {
         params: z.object({
           sessionType: ChannelStreamModeSchema.refine(
             (typ) => typ !== 'mpegts',
-          ).or(z.enum(['hls~480p', 'hls~720p'])),
+          ).or(z.enum(['hls~360p', 'hls~480p', 'hls~720p'])),
           id: z.string().uuid(),
           file: z.string(),
         }),
@@ -361,6 +365,7 @@ export const streamApi: RouterPluginAsyncCallback = async (fastify) => {
         case 'hls':
           session = req.serverCtx.sessionManager.getHlsSession(req.params.id);
           break;
+        case 'hls~360p':
         case 'hls~480p':
         case 'hls~720p':
           session = req.serverCtx.sessionManager.getHlsSession(

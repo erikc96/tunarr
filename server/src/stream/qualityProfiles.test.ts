@@ -35,16 +35,27 @@ describe('applyProfile', () => {
     expect(out.name).toBe('x');
     expect(cfg.videoBitRate).toBe(10000);
   });
+  test('360p overrides size and bitrates for slow links', () => {
+    const out = applyProfile(cfg, '360p');
+    expect(out.resolution).toEqual({ widthPx: 640, heightPx: 360 });
+    expect(out.videoBitRate).toBe(650);
+    expect(out.audioBitRate).toBe(96);
+    expect(out.name).toBe('x');
+  });
   test('1080p and undefined leave the config alone', () => {
     expect(applyProfile(cfg, '1080p')).toBe(cfg);
     expect(applyProfile(cfg, undefined)).toBe(cfg);
   });
   test('weights', () => {
     expect(
-      [undefined, '1080p', '720p', '480p'].map((p) =>
+      [undefined, '1080p', '720p', '480p', '360p'].map((p) =>
         profileWeight(p as never),
       ),
-    ).toEqual([1, 1, 0.5, 0.25]);
+    ).toEqual([1, 1, 0.5, 0.25, 0.2]);
+  });
+  test('360p wrapper is stream-copy (0) over a 0.2 transcode', () => {
+    expect(sessionWeight('hls~360p')).toBe(0.2);
+    expect(sessionWeight('hls~360p_concat')).toBe(0);
   });
   test('fire wrapper over the 480p transcode costs .25 + .25', () => {
     expect(
